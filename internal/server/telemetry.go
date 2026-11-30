@@ -177,7 +177,7 @@ func newTelemetry(ctx context.Context, endpoint string, level slog.Level, sink i
 	var exporter sdk.SpanExporter
 	if endpoint != "" {
 		var err error
-		client := &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }, Transport: &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13}, MaxConnsPerHost: 1, MaxIdleConns: 1, IdleConnTimeout: 5 * time.Second, DisableKeepAlives: true}}
+		client := &http.Client{Timeout: 2 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }, Transport: &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13}, MaxConnsPerHost: 1, MaxIdleConns: 1, IdleConnTimeout: 5 * time.Second, DisableKeepAlives: true}}
 		exporter, err = otlptracehttp.New(ctx, otlptracehttp.WithEndpointURL(endpoint), otlptracehttp.WithHTTPClient(client), otlptracehttp.WithHeaders(map[string]string{}), otlptracehttp.WithEncoding(otlptracehttp.EncodingProtobuf), otlptracehttp.WithMaxRequestSize(256<<10), otlptracehttp.WithMaxResponseSize(64<<10), otlptracehttp.WithTimeout(2*time.Second), otlptracehttp.WithRetry(otlptracehttp.RetryConfig{Enabled: false}), otlptracehttp.WithCompression(otlptracehttp.NoCompression))
 		if err != nil {
 			return nil, fmt.Errorf("telemetry_init")
