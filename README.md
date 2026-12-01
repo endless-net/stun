@@ -65,8 +65,8 @@ go test -race -short ./...
 ```bash
 go test -race -tags=integration ./internal/server -timeout=40s
 go build -o /tmp/stun-runtime ./cmd/stun
-STUN_BINARY=/tmp/stun-runtime go test -count=1 -tags=acceptance -timeout=30s ./test/acceptance
-bash test/acceptance/run.sh
+STUN_BINARY=/tmp/stun-runtime go test -count=1 -tags=acceptance -timeout=30s ./tests/acceptance
+bash tests/acceptance/run.sh
 ```
 
 Последняя команда создаёт только временный user/network namespace, назначает

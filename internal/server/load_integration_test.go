@@ -256,7 +256,7 @@ func (c *loadClient) close() { _ = c.conn.Close(); <-c.done }
 // the server process, in a private user/network namespace created by run.sh.
 func TestFullLoad(t *testing.T) {
 	if os.Getenv("STUN_FULL_LOAD") != "1" {
-		t.Skip("separate acceptance: test/acceptance/run.sh")
+		t.Skip("separate acceptance: tests/acceptance/run.sh")
 	}
 	port := freePort(t, "udp4", "127.0.0.1:0")
 	httpPort := freePort(t, "tcp4", "127.0.0.1:0")

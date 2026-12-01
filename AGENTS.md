@@ -121,8 +121,8 @@ Spec Kit и общая конституция находятся только в
 выполнить meaningful unit tests и обязательный baseline выше. Отдельная приёмка:
 go test -race -tags=integration ./internal/server -timeout=40s;
 go build -o /tmp/stun-runtime ./cmd/stun;
-STUN_BINARY=/tmp/stun-runtime go test -count=1 -tags=acceptance -timeout=30s ./test/acceptance;
-bash test/acceptance/run.sh (полный860s профиль, изолированный network namespace).
+STUN_BINARY=/tmp/stun-runtime go test -count=1 -tags=acceptance -timeout=30s ./tests/acceptance;
+bash tests/acceptance/run.sh (полный860s профиль, изолированный network namespace).
 Эти suites не входят в обязательный short CI и не подтверждают внешнюю сеть.
 Новый runtime tag разрешён только после successful main CI exact commit;
 main ancestry и CI проверяются publisher. Runtime/API и внешняя системная
