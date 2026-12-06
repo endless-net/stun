@@ -1,6 +1,7 @@
 package server
 
 import (
+	"reflect"
 	"testing"
 )
 
@@ -16,8 +17,8 @@ func TestConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, level := range []string{"debug", "info", "warn", "error"} {
-		c, err := Parse([]string{"--log-level", level, "--log-format", "json"})
-		if err != nil || c.LogLevel != level || c.LogFormat != "json" {
+		c, err := Parse([]string{"--log-level", level})
+		if err != nil || c.LogLevel != level {
 			t.Fatal("logging config", c, err)
 		}
 	}
@@ -31,7 +32,7 @@ func TestConfig(t *testing.T) {
 		{"--http-listen", "0.0.0.0:8080"}, {"--http-listen", "localhost:8080"}, {"--listen", "[::ffff:127.0.0.1]:3478"},
 		{"--otel-endpoint", "http://user:secret@example.org"}, {"--otel-endpoint", "ftp://example.org"}, {"--otel-endpoint", "http://example.org?secret=1"},
 		{"--unknown"}, {"trailing"},
-		{"--log-level", "verbose"}, {"--log-format", "text"},
+		{"--log-level", "verbose"}, {"--log-format", "json"}, {"--log-format", "text"},
 	} {
 		if _, err := Parse(args); err == nil {
 			t.Fatal("accepted", args)
@@ -40,5 +41,30 @@ func TestConfig(t *testing.T) {
 	t.Setenv("ENDLESSNET_STUN_LISTEN", "")
 	if _, err := Parse([]string{"--version"}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestDefaultConfigurationAndExplicitOverrides(t *testing.T) {
+	typ := reflect.TypeFor[Config]()
+	for i := 0; i < typ.NumField(); i++ {
+		field := typ.Field(i)
+		if key := field.Tag.Get("env"); key != "" {
+			if _, ok := field.Tag.Lookup("envDefault"); !ok {
+				t.Fatal("missing default", field.Name)
+			}
+			t.Setenv(key, "")
+		}
+	}
+	c, err := Parse(nil)
+	if err != nil || c.Listen != "127.0.0.1:3478" || c.HTTP != "127.0.0.1:8080" || c.Endpoint != "" {
+		t.Fatal(c, err)
+	}
+	t.Setenv("ENDLESSNET_STUN_LISTEN", "[::1]:3478")
+	c, err = Parse(nil)
+	if err != nil || c.Listen != "[::1]:3478" {
+		t.Fatal(c, err)
+	}
+	if _, err := Parse([]string{"--listen", "127.0.0.1:0"}); err == nil {
+		t.Fatal("invalid override fell back to default")
 	}
 }

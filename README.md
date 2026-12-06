@@ -13,14 +13,14 @@
 ./stun --version
 ```
 
---listen — обязательный список 1–4 числовых IP:port через запятую, без DNS,
+--listen — список 1–4 числовых IP:port через запятую, без DNS,
 нулевых ports, duplicates, IPv4-mapped IPv6 и zone identifiers. Семейства
 используют отдельные sockets; ошибка одного обязательного bind отменяет весь старт.
+Без --listen используется только loopback 127.0.0.1:3478.
 --http-listen по умолчанию 127.0.0.1:8080 и принимает только loopback IP.
 Flags перекрывают ENDLESSNET_STUN_LISTEN, ENDLESSNET_STUN_HTTP_LISTEN,
 ENDLESSNET_STUN_OTEL_ENDPOINT. --log-level / ENDLESSNET_STUN_LOG_LEVEL
-принимает debug/info/warn/error (default info); --log-format /
-ENDLESSNET_STUN_LOG_FORMAT принимает json (default). Версия и проверка config не открывают sockets.
+принимает debug/info/warn/error (default info). Формат журнала фиксирован: UTF-8 JSON Lines; отдельного флага или переменной формата нет. Версия и проверка config не открывают sockets.
 Некорректная конфигурация даёт exit2; startup/fatal failure — exit1; SIGINT/SIGTERM —
 bounded stop и exit0. Ошибки выводятся безопасными кодами без исходных addresses.
 
@@ -85,3 +85,7 @@ checksums.txt и source.json. Publisher проверяет fresh main ancestry �
 api/v0.* source bundle выпускается независимо; подходящий неизменённый API используется
 повторно. Исторические теги immutable, v0 не обещает backward compatibility.
 Deployment/host activation и общая EndlessNet peer-traffic acceptance сюда не входят.
+
+## Значения по умолчанию
+
+Каждый поддерживаемый параметр имеет явный default. Полный точный список env-значений задаётся тегами envDefault в [Config](internal/server/config.go); для CLI приоритет имеют явные флаги. Пустой default означает отсутствие адреса, секрета, списка прав или факта установки. Если такие данные обязательны для выбранного режима, Validate отклоняет запуск до обслуживания запросов. Defaults не подставляют действующие секреты, не включают сбор без согласия и не обходят проверку полномочий. Корректные overrides сохраняются; некорректное непустое значение вызывает ошибку.

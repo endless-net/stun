@@ -14,13 +14,12 @@ import (
 
 // Config exposes addresses only; resource budgets are fixed by the small profile.
 type Config struct {
-	Listen    string `env:"ENDLESSNET_STUN_LISTEN"`
-	HTTP      string `env:"ENDLESSNET_STUN_HTTP_LISTEN" envDefault:"127.0.0.1:8080"`
-	Endpoint  string `env:"ENDLESSNET_STUN_OTEL_ENDPOINT"`
-	LogLevel  string `env:"ENDLESSNET_STUN_LOG_LEVEL" envDefault:"info"`
-	LogFormat string `env:"ENDLESSNET_STUN_LOG_FORMAT" envDefault:"json"`
-	Check     bool
-	Version   bool
+	Listen   string `env:"ENDLESSNET_STUN_LISTEN" envDefault:"127.0.0.1:3478"`
+	HTTP     string `env:"ENDLESSNET_STUN_HTTP_LISTEN" envDefault:"127.0.0.1:8080"`
+	Endpoint string `env:"ENDLESSNET_STUN_OTEL_ENDPOINT" envDefault:""`
+	LogLevel string `env:"ENDLESSNET_STUN_LOG_LEVEL" envDefault:"info"`
+	Check    bool
+	Version  bool
 }
 
 // Parse validates all environment/flag inputs without opening sockets.
@@ -35,7 +34,6 @@ func Parse(args []string) (Config, error) {
 	f.StringVar(&c.HTTP, "http-listen", c.HTTP, "numeric loopback HTTP IP:port")
 	f.StringVar(&c.Endpoint, "otel-endpoint", c.Endpoint, "explicit OTLP HTTP base URL")
 	f.StringVar(&c.LogLevel, "log-level", c.LogLevel, "debug, info, warn or error")
-	f.StringVar(&c.LogFormat, "log-format", c.LogFormat, "json")
 	f.BoolVar(&c.Check, "check-config", false, "validate without binding")
 	f.BoolVar(&c.Version, "version", false, "show version without binding")
 	if err := f.Parse(args); err != nil || f.NArg() != 0 {
@@ -72,9 +70,6 @@ func (c Config) validate() (validatedConfig, error) {
 		validated.logLevel = slog.LevelError
 	default:
 		return validatedConfig{}, errors.New("config_log_level")
-	}
-	if c.LogFormat != "" && c.LogFormat != "json" {
-		return validatedConfig{}, errors.New("config_log_format")
 	}
 	addresses := strings.Split(c.Listen, ",")
 	if len(addresses) > 4 {
