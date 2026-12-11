@@ -52,7 +52,7 @@ transaction bytes, payload или raw net errors; локально создан�
 
 ## Проверки и выпуск
 
-Из корня в Ubuntu 26.04 с Go 1.27.4 и закреплёнными версиями инструментов:
+Из корня в Ubuntu 26.04 с Go 1.27.5 и закреплёнными версиями инструментов:
 
 ```bash
 go test -short ./scripts/ci
