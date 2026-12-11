@@ -5,6 +5,7 @@ package server
 import (
 	"context"
 	"encoding/binary"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
@@ -157,6 +158,36 @@ func TestStartupRollback(t *testing.T) {
 		t.Fatal("ready")
 	}
 }
+
+func TestStartupRollbackAfterTelemetryFailure(t *testing.T) {
+	udp := net.JoinHostPort("127.0.0.1", strconv.Itoa(freePort(t, "udp4", "127.0.0.1:0")))
+	tcp := net.JoinHostPort("127.0.0.1", strconv.Itoa(freePort(t, "tcp4", "127.0.0.1:0")))
+	wantErr := errors.New("telemetry_init")
+	s := New(Config{Listen: udp, HTTP: tcp}, discardSink{}, nil)
+	s.telemetryNew = func(context.Context, string, slog.Level, io.WriteCloser, *counters) (*telemetry, error) {
+		return nil, wantErr
+	}
+	t.Cleanup(func() { _ = s.Stop(t.Context()) })
+
+	if err := s.Start(t.Context()); !errors.Is(err, wantErr) {
+		t.Fatalf("Start = %v, want %v", err, wantErr)
+	}
+	if s.ready.Load() {
+		t.Fatal("ready after telemetry startup failed")
+	}
+	lc := net.ListenConfig{}
+	packet, err := lc.ListenPacket(t.Context(), "udp4", udp)
+	if err != nil {
+		t.Fatal("UDP socket not released:", err)
+	}
+	defer func() { _ = packet.Close() }()
+	listener, err := lc.Listen(t.Context(), "tcp4", tcp)
+	if err != nil {
+		t.Fatal("HTTP socket not released:", err)
+	}
+	defer func() { _ = listener.Close() }()
+}
+
 func TestFatalAndHTTPAdmission(t *testing.T) {
 	s := startTestServer(t)
 	connections := []net.Conn{}

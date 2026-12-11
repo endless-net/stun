@@ -57,20 +57,23 @@ func App(c Config, sink io.WriteCloser) *fx.App {
 }
 
 // Start acquires every mandatory socket before starting workers/readiness.
-func (s *Server) Start(ctx context.Context) error {
+func (s *Server) Start(ctx context.Context) (startErr error) {
 	config, err := s.config.validate()
 	if err != nil {
 		return err
 	}
-	lc := net.ListenConfig{}
-	rollback := func() {
+	defer func() {
+		if startErr == nil {
+			return
+		}
 		for _, u := range s.udp {
 			_ = u.conn.Close()
 		}
 		if s.listener != nil {
 			_ = s.listener.Close()
 		}
-	}
+	}()
+	lc := net.ListenConfig{}
 	for _, a := range config.udp {
 		network := "udp4"
 		if a.ipv6 {
@@ -78,13 +81,11 @@ func (s *Server) Start(ctx context.Context) error {
 		}
 		conn, err := lc.ListenPacket(ctx, network, a.text)
 		if err != nil {
-			rollback()
 			return errors.New("udp_bind")
 		}
 		udp, ok := conn.(*net.UDPConn)
 		if !ok {
 			_ = conn.Close()
-			rollback()
 			return errors.New("udp_socket")
 		}
 		u := &udpListener{conn: udp, limit: newLimiter()}
@@ -97,7 +98,6 @@ func (s *Server) Start(ctx context.Context) error {
 		}
 		if err != nil {
 			_ = udp.Close()
-			rollback()
 			return errors.New("udp_packet_info")
 		}
 		s.udp = append(s.udp, u)
@@ -108,13 +108,11 @@ func (s *Server) Start(ctx context.Context) error {
 	}
 	ln, err := lc.Listen(ctx, network, config.http.text)
 	if err != nil {
-		rollback()
 		return errors.New("http_bind")
 	}
 	s.listener = &cappedListener{Listener: ln, stats: &s.stats}
 	t, err := s.telemetryNew(ctx, s.config.Endpoint, config.logLevel, s.sink, &s.stats)
 	if err != nil {
-		rollback()
 		return err
 	}
 	s.telemetry = t
