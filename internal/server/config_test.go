@@ -29,6 +29,7 @@ func TestConfig(t *testing.T) {
 	for _, args := range [][]string{
 		{"--listen", ""}, {"--listen", "localhost:3478"}, {"--listen", "127.0.0.1:0"},
 		{"--listen", "127.0.0.1:1,127.0.0.1:1"}, {"--listen", "127.0.0.1:1,[::1]:1,127.0.0.2:1,[::2]:1,[::3]:1"},
+		{"--http-listen", "127.0.0.1:0"}, {"--http-listen", "[::1%eth0]:8080"}, {"--http-listen", "[::ffff:127.0.0.1]:8080"},
 		{"--http-listen", "0.0.0.0:8080"}, {"--http-listen", "localhost:8080"}, {"--listen", "[::ffff:127.0.0.1]:3478"},
 		{"--otel-endpoint", "http://user:secret@example.org"}, {"--otel-endpoint", "ftp://example.org"}, {"--otel-endpoint", "http://example.org?secret=1"},
 		{"--unknown"}, {"trailing"},

@@ -57,6 +57,11 @@ type socketAddress struct {
 	ipv6 bool
 }
 
+func listenerAddress(raw string) (netip.AddrPort, bool) {
+	a, err := netip.ParseAddrPort(raw)
+	return a, err == nil && a.Port() != 0 && a.Addr().Zone() == "" && !a.Addr().Is4In6()
+}
+
 func (c Config) validate() (validatedConfig, error) {
 	var validated validatedConfig
 	switch c.LogLevel {
@@ -77,15 +82,15 @@ func (c Config) validate() (validatedConfig, error) {
 	}
 	seen := map[netip.AddrPort]bool{}
 	for _, s := range addresses {
-		a, err := netip.ParseAddrPort(s)
-		if err != nil || a.Port() == 0 || a.Addr().Zone() != "" || a.Addr().Is4In6() || seen[a] {
+		a, ok := listenerAddress(s)
+		if !ok || seen[a] {
 			return validatedConfig{}, errors.New("config_listener")
 		}
 		seen[a] = true
 		validated.udp = append(validated.udp, socketAddress{text: s, ipv6: a.Addr().Is6()})
 	}
-	a, err := netip.ParseAddrPort(c.HTTP)
-	if err != nil || a.Port() == 0 || !a.Addr().IsLoopback() || a.Addr().Zone() != "" || a.Addr().Is4In6() {
+	a, ok := listenerAddress(c.HTTP)
+	if !ok || !a.Addr().IsLoopback() {
 		return validatedConfig{}, errors.New("config_http")
 	}
 	validated.http = socketAddress{text: c.HTTP, ipv6: a.Addr().Is6()}
